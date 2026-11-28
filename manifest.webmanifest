@@ -1,0 +1,19 @@
+{
+  "name": "حاسبة التدفئة المركزية - الأستاذ كفالي",
+  "short_name": "تدفئة كفالي",
+  "description": "حساب احتياجات الغرف من المشاعيع واستطاعة الغلاية وفق DTR C3-2 — الأستاذ كفالي عبد المجيد 0658406435",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff1e2",
+  "theme_color": "#f0432c",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

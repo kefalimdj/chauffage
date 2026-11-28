@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حاسبة التدفئة المركزية</title>
+<meta name="theme-color" content="#f0432c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;color:#1f2a44;line-height:1.55;min-height:100vh;
+ background:linear-gradient(165deg,#fff1e2 0%,#ffe3ee 38%,#e3ecff 75%,#ddf7f1 100%) fixed}
+header{background:linear-gradient(135deg,#ff9a1f,#f0432c 48%,#b5179e);color:#fff;padding:16px;text-align:center;border-radius:0 0 28px 28px;box-shadow:0 8px 22px #b5179e44}
+header h1{margin:6px 0 4px;font-size:1.35rem;text-shadow:0 2px 0 #0004}
+header .logo{display:flex;justify-content:center;align-items:center;gap:14px}
+header svg{width:54px;height:54px;filter:drop-shadow(0 4px 3px #0004)}
+header small{display:inline-block;background:#ffffff2e;border:1px solid #ffffff66;border-radius:30px;padding:4px 14px;font-weight:600}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;position:sticky;top:0;z-index:5;padding:10px 10px 14px;max-width:720px;margin:auto;backdrop-filter:blur(8px)}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* أزرار ثلاثية الأبعاد */
+.btn,nav button,.chips button{--face:#ff7a30;--face2:#e63f27;--edge:#a8240f;border:0;color:#fff;font-weight:700;border-radius:14px;
+ background:linear-gradient(180deg,var(--face),var(--face2));text-shadow:0 1px 1px #0005;
+ box-shadow:inset 0 2px 0 #ffffff66,0 5px 0 var(--edge),0 9px 12px #0003;transition:transform .08s,box-shadow .08s;position:relative;top:0}
+.btn:active,nav button:active,.chips button:active{transform:translateY(4px);box-shadow:inset 0 2px 0 #ffffff55,0 1px 0 var(--edge),0 3px 6px #0003}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #1f2a44;outline-offset:2px}
+.btn{padding:11px 18px}
+.blue{--face:#3fa9ff;--face2:#2167e0;--edge:#12418f}
+.green{--face:#34d399;--face2:#0e9f6e;--edge:#05603f}
+.purple{--face:#a78bfa;--face2:#7140e0;--edge:#46229a}
+.red{--face:#ff7272;--face2:#d92c3c;--edge:#8f1220}
+.gray{--face:#94a3b8;--face2:#64748b;--edge:#3b4659}
+nav button{padding:8px 2px;font-size:.85rem;display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.82}
+nav button span{font-size:1.45rem;line-height:1.2}
+nav button.on{opacity:1;transform:translateY(3px);box-shadow:inset 0 3px 7px #0004,0 2px 0 var(--edge);outline:3px solid #fff}
+main{max-width:720px;margin:auto;padding:6px 12px}
+.card{--c:#f0432c;background:#fffffff0;border-radius:20px;padding:0 14px 16px;margin-bottom:18px;box-shadow:0 6px 0 #00000012,0 12px 28px #3b2a6b1f;border:2px solid #fff}
+.card.cb{--c:#2167e0}.card.cg{--c:#0e9f6e}.card.cp{--c:#7140e0}
+h2{font-size:1.08rem;margin:0 -14px 14px;padding:10px 16px;color:#fff;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 65%,#fff));border-radius:18px 18px 0 0;text-shadow:0 1px 2px #0005}
+h3{font-size:1rem;margin:18px 0 8px;padding:6px 12px;border-radius:10px;background:#fff0e0;border-inline-start:5px solid var(--c)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+label{display:block;font-size:.86rem;font-weight:600;color:#3d4a68}
+.full{grid-column:1/-1}
+input,select{width:100%;padding:10px 12px;border:2px solid #c9d6f2;border-radius:12px;font:inherit;font-weight:600;color:#1f2a44;margin-top:4px;background:#fff;box-shadow:0 3px 0 #c9d6f2}
+select{appearance:none;-webkit-appearance:none;padding-left:34px;text-overflow:ellipsis;cursor:pointer;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M2 5l6 7 6-7z' fill='%23f0432c'/%3E%3C/svg%3E") no-repeat left 11px center,linear-gradient(#fff,#f1f6ff)}
+.f input{margin-top:8px;border-color:#ffb454;background:#fffaf0;box-shadow:0 3px 0 #ffb454}
+input:focus,select:focus{border-color:#2167e0}
+input[type=checkbox]{width:22px;height:22px;margin:0 0 0 8px;vertical-align:middle;accent-color:#0e9f6e;box-shadow:none}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.wall{border:2px solid #d9e4ff;background:#f6f9ff;border-radius:16px;padding:12px;margin-bottom:14px}
+.wall .row{margin-bottom:10px}
+.btn.small{padding:6px 14px;font-size:.88rem}
+.res{background:linear-gradient(135deg,#1f2a6b,#4c2a8c 60%,#8a2387);color:#fff;border-radius:18px;padding:14px;margin-top:16px;text-align:center;box-shadow:0 6px 0 #17123f,0 12px 20px #0003}
+.res b{color:#ffe27a}
+.big{font-size:clamp(1.2rem,6vw,1.75rem);font-weight:800;color:#ffb02e;text-shadow:0 3px 0 #0006}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:.9rem;border-radius:12px;overflow:hidden;border:1px solid #c9d6f2}
+th,td{border-bottom:1px solid #dbe4f7;padding:8px 6px;text-align:center}
+th{background:linear-gradient(#3fa9ff,#2167e0);color:#fff}
+tr:nth-child(even) td{background:#f1f6ff}
+tr:last-child th{background:linear-gradient(#34d399,#0e9f6e)}
+.res table{color:#1f2a44}
+.hint{font-size:.82rem;color:#667;margin:8px 0}
+.warn{color:#7a4600;background:#fff1c2;border:2px solid #ffc83d;border-radius:12px;padding:9px;font-size:.87rem;margin-top:10px}
+.res .warn b{color:#7a4600}
+.chips{display:flex;gap:10px;overflow-x:auto;padding:4px 4px 14px}
+.chips button{white-space:nowrap;padding:9px 16px;--face:#fff;--face2:#e8eefc;--edge:#9fb0d8;color:#1f2a44;text-shadow:none}
+.chips button.on{--face:#ff9a1f;--face2:#f0432c;--edge:#a8240f;color:#fff}
+.chips button.add{--face:#34d399;--face2:#0e9f6e;--edge:#05603f;color:#fff}
+footer{text-align:center;margin:6px 12px 20px;padding:14px;font-size:.9rem;background:#ffffffc9;border-radius:18px}
+footer a{display:inline-block;margin-top:10px;text-decoration:none}
+#report{display:none}
+details{margin-top:14px;border:2px dashed #c9d6f2;border-radius:14px;padding:0 12px;background:#fbfcff}
+summary{cursor:pointer;font-weight:700;padding:11px 0;color:#2167e0}
+details[open]{padding-bottom:12px}
+.info{margin-top:10px;padding:10px;border-radius:12px;background:#e3f6ff;border:2px solid #9bd6ff;text-align:center;font-weight:700}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.quick .btn{display:flex;flex-direction:column;align-items:center;padding:8px 2px;--face:#fff;--face2:#e6fbf2;--edge:#7bcfae;color:#14503a;text-shadow:none}
+.quick span{font-size:1.7rem}
+.btn.wide{display:block;width:100%;font-size:1.1rem;padding:14px;margin-bottom:12px}
+@media (max-width:360px){.g{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ header,nav,main,footer{display:none}
+ body{background:#fff}
+ #report{display:block;padding:0 8px}
+ #report .res{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#fff"><rect x="8" y="14" width="9" height="38" rx="4.5"/><rect x="21" y="14" width="9" height="38" rx="4.5"/><rect x="34" y="14" width="9" height="38" rx="4.5"/><rect x="47" y="14" width="9" height="38" rx="4.5"/><rect x="4" y="21" width="56" height="4"/><rect x="4" y="41" width="56" height="4"/></g></svg><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="4" width="40" height="50" rx="7" fill="#fff"/><circle cx="32" cy="18" r="7" fill="#2167e0"/><path d="M32 18l4-4" stroke="#fff" stroke-width="2.5"/><path d="M32 29c8 8 10 12 7 17-3 5-11 5-14 0-2-4 0-8 3-10 0 3 1 4 3 4 2-3 2-7 1-11z" fill="#ff7a1f"/><path d="M20 54v7M32 54v7M44 54v7" stroke="#fff" stroke-width="4"/></svg></div>
+ <h1>حاسبة التدفئة المركزية</h1>
+ <small>👨‍🏫 الأستاذ كفالي عبد المجيد — 📞 0658406435</small>
+</header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<footer>© جميع الحقوق محفوظة للأستاذ <b>كفالي عبد المجيد</b><br><a class="btn green" href="tel:0658406435">📞 <span dir="ltr">0658406435</span></a></footer>
+<div id="report"></div>
+
+<script id="calc">
+/* ===== بيانات DTR C3-2 ===== */
+/* الرقم، الولاية، منطقة مقر الولاية (الملحق 1)، ارتفاع مقر الولاية التقريبي بالمتر */
+const WILAYAS=`1,أدرار,D',260|2,الشلف,B',120|3,الأغواط,D,760|4,أم البواقي,C,890|5,باتنة,C,1040|6,بجاية,A,10|7,بسكرة,D,120|8,بشار,D,780|9,البليدة,B,260|10,البويرة,C,550|11,تمنراست,D,1370|12,تبسة,C,860|13,تلمسان,B,800|14,تيارت,C,1050|15,تيزي وزو,B,200|16,الجزائر,A,50|17,الجلفة,C,1150|18,جيجل,A,10|19,سطيف,C,1090|20,سعيدة,C,850|21,سكيكدة,A,20|22,سيدي بلعباس,B,480|23,عنابة,A,20|24,قالمة,B,290|25,قسنطينة,B,640|26,المدية,B,920|27,مستغانم,A,90|28,المسيلة,D,470|29,معسكر,B,590|30,ورقلة,D,140|31,وهران,A,90|32,البيض,C,1310|33,إليزي,D,560|34,برج بوعريريج,C,930|35,بومرداس,A,20|36,الطارف,B,30|37,تندوف,D,400|38,تيسمسيلت,C,860|39,الوادي,D,80|40,خنشلة,C,1150|41,سوق أهراس,B,690|42,تيبازة,A,30|43,ميلة,B,480|44,عين الدفلى,B',260|45,النعامة,C,1170|46,عين تموشنت,B,240|47,غرداية,D,500|48,غليزان,B',80|49,تيميمون,D',280|50,برج باجي مختار,D',400|51,أولاد جلال,D,170|52,بني عباس,D,500|53,عين صالح,D',270|54,عين قزام,D,400|55,تقرت,D,70|56,جانت,D,1050|57,المغير,D,0|58,المنيعة,D,400`
+ .split('|').map(x=>{const [id,name,zone,alt]=x.split(',');return {id:+id,name,zone,alt:+alt};});
+const ZONES={A:'A',B:'B',"B'":"B'",C:'C',D:'D',"D'":"D'"};
+function baseTemp(z,alt){
+ if(z==='A') return alt<300?6:alt<500?3:alt<1000?1:-1;
+ if(z==='B') return alt<500?2:alt<1000?1:-1;
+ if(z==="B'") return alt<500?0:baseTemp('B',alt);
+ if(z==='C') return alt<1000?-2:-4;
+ if(z==='D') return alt<1000?5:4;
+ return 5;
+}
+/* K محسوبة من مقاومات الملحقين 2 و3 (مع تلبيس داخلي وخارجي) */
+const WALLS=[['آجر مزدوج 10+10 مع فراغ هوائي',1.23],['آجر مزدوج 15+10 مع فراغ هوائي',1.06],['آجر مزدوج مع عازل 4 سم',0.57],['آجر 20 سم (جدار واحد)',1.56],['آجر 10 سم (جدار واحد)',2.22],['بلوك إسمنتي 20 سم',2.6],['حجر 40 سم',1.9],['خرسانة 20 سم',2.9],['قيمة K أخرى',null]];
+const WINDOWS=[['زجاج بسيط – خشب',5.0],['زجاج بسيط – معدن',5.8],['زجاج مزدوج – خشب',2.9],['زجاج مزدوج – ألمنيوم',3.7],['نافذة مزدوجة – خشب',2.6],['قيمة الصانع (PVC...)',null]];
+const ROOFS=[['سطح هوردي بدون عزل',2.7],['سطح هوردي مع عازل 5 سم',0.65],['قيمة K أخرى',null]];
+const FLOORS=[['أرضية هوردي بدون عزل',2.0],['أرضية معزولة',0.65],['قيمة K أخرى',null]];
+const DOORS=[['باب خشبي مصمت',3.5],['باب خشبي بزجاج',4.0],['باب معدني',5.8]];
+const EXT=[['L','جدار واحد (على الطول)',1,0],['W','جدار واحد (على العرض)',0,1],['LW','جداران: غرفة في الركن',1,1],['LLW','ثلاثة: طولان + عرض',2,1],['LWW','ثلاثة: طول + عرضان',1,2],['LLWW','أربعة جدران',2,2],['0','لا يوجد (غرفة داخلية)',0,0]];
+const POS={mid:['طابق وسطي (فوقها وتحتها مدفأ)',{}],ground:['أرضي على التربة، وفوقها طابق',{soil:1}],top:['الطابق الأخير (تحت السطح)',{roof:1}],house:['أرضي على التربة + سطح',{soil:1,roof:1}],garage:['فوق مرآب أو محل غير مدفأ',{under:1}],garageTop:['فوق مرآب + تحت السطح',{under:1,roof:1}]};
+const HOMES={aptMid:['شقة في طابق وسطي','mid'],aptTop:['شقة في الطابق الأخير','top'],aptGround:['شقة أو محل أرضي (فوقه طابق)','ground'],house:['دار أرضية بسطح','house'],villa:['دار بطابقين أو أكثر','ground'],aptGarage:['شقة فوق مرآب أو محل','garage']};
+const posOf=(r,p)=>r.pos||(HOMES[p.home]||HOMES.aptMid)[1];
+const UNHEATED={none:['لا يوجد',0],stair:['درج أو رواق مغلق غير مدفأ',0.3],garage:['مرآب أو مخزن غير مدفأ',0.6],open:['درج مفتوح على الخارج',1]};
+const KS=[['أخفض من -6.00 م',0],['من -6.00 إلى -4.05',0.2],['من -4.00 إلى -2.55',0.4],['من -2.50 إلى -1.85',0.6],['من -1.80 إلى -1.25',0.8],['من -1.20 إلى -0.75',1.0],['من -0.70 إلى -0.45',1.2],['من -0.40 إلى -0.25',1.4],['من -0.20 إلى +0.20 (مستوى الأرض)',1.75],['من +0.25 إلى +0.40',2.1],['من +0.45 إلى +1.00',2.35],['من +1.05 إلى +1.50',2.55]];
+const ROUGH=['I — شاطئ البحر','II — ريف مكشوف','III — ريف بأشجار / عمران خفيف','IV — منطقة حضرية','V — وسط المدن الكبرى'];
+const EV={h:[4,7,11,18,30,50],t:[[6.36,4.06,2.71,1.47,0.40],[7.08,4.82,3.51,2.30,1.10],[7.67,5.46,4.19,3.00,1.76],[8.32,6.17,4.97,3.87,2.57],[9.02,6.93,5.80,4.80,3.50],[9.72,7.71,6.66,5.78,4.47]]};
+const ECS={i11:['غلاية مزدوجة: ماء ساخن فوري (مسكن عادي)',11*30*4.186/60*1000],i14:['غلاية مزدوجة: استعمال متزامن',14*30*4.186/60*1000],t120:['خزان 120 لتر',120*1.163*45],t200:['خزان 200 لتر',200*1.163*45],none:['تدفئة فقط',0]};
+const BOILERS=[18,24,28,30,35,40,45,50,60,70,80,100,120,150];
+const MAX_EL=20;
+
+function num(v){
+ if(typeof v==='number') return v;
+ const s=String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[,٫]/g,'.');
+ const n=parseFloat(s); return isFinite(n)?n:0;
+}
+const pos=v=>Math.max(0,num(v));
+const pick=(list,i,custom)=>list[i][1]===null?pos(custom):list[i][1];
+/* DTR جدول 1.2: الجدار الملامس لمكان غير مدفأ له مقاومة سطحية أكبر */
+const inner=(K,dR)=>K>0?1/(1/K+dR):0;
+
+/* خسائر النقل DT (W/°C) ونفاذية الفتحات */
+function roomLoss(r,p){
+ const L=pos(r.L),W=pos(r.W),H=pos(r.H)||pos(p.H),area=L*W,volume=area*H,warns=[];
+ const e=EXT.find(x=>x[0]===r.ext)||EXT[0], extLen=e[2]*L+e[3]*W;
+ let win=pos(r.win), door=pos(r.door);
+ if(!extLen&&(win||door)){warns.push('نافذة أو باب خارجي دون جدار خارجي: لم تُحسب');win=door=0;}
+ if(extLen&&win+door>extLen*H+1e-9) warns.push('مساحة الفتحات أكبر من مساحة الجدران الخارجية');
+ const Kw=pick(WALLS,p.wall,p.wallK);
+ let surf=Math.max(0,extLen*H-win-door)*Kw+win*pick(WINDOWS,p.win,p.winK)+door*DOORS[r.doorType][1];
+ const un=UNHEATED[r.un]||UNHEATED.none;
+ if(un[1]) surf+=un[1]*(r.unSide==='W'?W:L)*H*(r.un==='open'?Kw:inner(Kw,0.05));
+ const f=(POS[posOf(r,p)]||POS.mid)[1];
+ if(f.roof) surf+=area*pick(ROOFS,p.roof,p.roofK);
+ if(f.under) surf+=0.6*area*inner(pick(FLOORS,p.floor,p.floorK),0.12);
+ const ground=f.soil?KS[p.ks][1]*extLen:0;
+ const perm=win*(p.win===4?2.4:4.0)+door*6.0;
+ if(!volume) warns.push('أدخل أبعاد الغرفة');
+ return {area,volume,DT:surf*(p.bridges?1.2:1)+ground,perm,warns};
+}
+function evCoef(h,rough){let i=EV.h.findIndex(x=>h<=x); if(i<0)i=EV.h.length-1; return EV.t[i][rough];}
+/* نوع الغرفة يستنتج من اسمها */
+function ventData(rooms){
+ const v={main:0,kitchen:false,bath:0,wc:0};
+ for(const r of rooms){const n=r.name;
+  if(/مطبخ/.test(n)) v.kitchen=true; else if(/حمام/.test(n)) v.bath++; else if(/مرحاض/.test(n)) v.wc++; else if(!/رواق|مدخل/.test(n)) v.main++;}
+ return v;
+}
+function qvRef(v){
+ const n=Math.max(1,v.main), k=Math.min(n,5)-1;
+ const min=n<=5?[25,50,75,100,110][n-1]:110+10*(n-5);
+ const max=(v.kitchen?[75,90,105,120,135][k]:0)+v.bath*[15,15,30,30,30][k]+v.wc*[15,15,15,30,30][k];
+ return (5*min+max)/6;
+}
+function radiator(p,ti){
+ const [tf,tr]=String(p.water).split('/').map(num);
+ if(!(tf>=tr&&tr>ti)) return {dT:0,P:0,tf,tr};
+ const dT=((tr-ti)/(tf-ti)>=0.7||tf===tr)?(tf+tr)/2-ti:(tf-tr)/Math.log((tf-ti)/(tr-ti));
+ return {dT,tf,tr,P:pos(p.pcat)*Math.pow(dT/(num(p.dtcat)||50),num(p.n)||1.3)};
+}
+function compute(S){
+ const p=S.project, tbe=num(p.tbe), cr=num(p.cr), cin=num(p.cin);
+ const rooms=S.rooms.map(r=>({r,...roomLoss(r,p)}));
+ const V=rooms.reduce((s,x)=>s+x.volume,0), PL=rooms.reduce((s,x)=>s+x.perm,0);
+ const Qv=Math.max(0.6*V,V?qvRef(ventData(S.rooms)):0);
+ let Qs=0;
+ if(PL>0){const e=evCoef(pos(p.wfloor),p.rough), d=p.multi?1.15:1.55; Qs=PL*e/(1+(d/e)*Math.pow(Qv/PL,2));}
+ const allOpen=rooms.every(y=>!y.volume||y.perm>0);
+ for(const x of rooms){
+  const vs=V?x.volume/V:0, ps=PL>0?x.perm/PL:0;
+  x.air=Qv*(allOpen&&PL>0?ps:vs)+Qs*ps; x.DR=0.34*x.air;
+  const ti=num(x.r.ti); x.dt=Math.max(0,ti-tbe);
+  x.base=x.dt*(x.DT+x.DR);
+  x.Q=x.volume?x.dt*((1+Math.max(cr,cin))*x.DT+(1+cr)*x.DR):0;
+  const rd=radiator(p,ti); x.radP=rd.P; x.radDT=rd.dT; x.tr=rd.tr;
+  const total=rd.P>0&&x.Q>0?Math.ceil(x.Q/rd.P-1e-9):0;
+  x.nRad=Math.round(pos(x.r.nrad))||Math.max(1,Math.ceil(total/MAX_EL));
+  x.perRad=total?Math.ceil(x.Q/x.nRad/rd.P-1e-9):0;
+  x.elements=x.perRad*x.nRad; x.installed=x.elements*rd.P;
+ }
+ const Q=rooms.reduce((s,x)=>s+x.Q,0), ecs=(ECS[p.ecs]||ECS.i11)[1];
+ const need=Math.max(Q,ecs), size=BOILERS.find(k=>k*1000>=need-1e-6)||null;
+ const {tf,tr}=radiator(p,0), dtw=tf-tr;
+ return {rooms,V,Qv,Qs,Q,ecs,need,size,
+  area:rooms.reduce((s,x)=>s+x.area,0),
+  elements:rooms.reduce((s,x)=>s+x.elements,0),
+  flow:dtw>0?Q/(1.163*dtw):0};
+}
+</script>
+
+<script id="ui">
+const KEY='kefali-chauffage-v3';
+const ROOMS=['الصالون','قاعة الجلوس','غرفة نوم 1','غرفة نوم 2','غرفة نوم 3','غرفة نوم 4','المطبخ','الحمام','المرحاض','الرواق','غرفة الأطفال','قاعة الأكل','المدخل','المكتب'];
+/* غرف جاهزة بلمسة واحدة: الاسم، الطول، العرض، الجدران، النافذة */
+const QUICK=[['الصالون','5','4','LW','2.88'],['غرفة نوم','4','3.5','L','1.44'],['المطبخ','3.5','3','L','1.2'],['الحمام','2','2','L','0.36'],['المرحاض','1.5','1','W','0.36'],['الرواق','4','1.25','0','0']];
+function uniqueName(base){
+ const used=n=>S.rooms.some(x=>x.name===n);
+ if(base!=='غرفة نوم'&&!used(base)) return base;
+ let i=1; while(used(base+' '+i)) i++; return base+' '+i;
+}
+const newRoom=q=>({name:q[0],L:q[1],W:q[2],ext:q[3],win:q[4],pos:'',door:'0',doorType:0,un:'none',unSide:'L',ti:'21',H:'0',nrad:'0'});
+const fresh=()=>({project:{name:'',home:'aptMid',wilaya:16,zone:'A',alt:'50',tbe:'6',H:'3',wall:0,wallK:'1.2',win:2,winK:'2.8',roof:0,roofK:'1.2',floor:0,floorK:'1.2',
+ pcat:'130',dtcat:'50',n:'1.3',water:'75/65',ecs:'i11',cr:'0.1',cin:'0.2',bridges:true,ks:8,rough:3,wfloor:'1.5',multi:true},
+ rooms:[newRoom(QUICK[0])]});
+let S=fresh(), tab=0, cur=0;
+try{const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.rooms&&s.rooms.length) S={project:{...S.project,...s.project},rooms:s.rooms};}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const get=path=>path.split('.').reduce((o,k)=>o[k],S);
+const W10=w=>(Math.round(w/10)*10).toLocaleString('en-US');
+const f=(x,d=1)=>(+x).toFixed(d);
+
+const manual=new Set(), opened=new Set();
+function combo(label,path,opts,cls='',text=false){
+ const v=String(get(path)), same=o=>text?String(o)===v:v.trim()!==''&&num(o)===num(v);
+ const hit=manual.has(path)?undefined:opts.find(o=>same(o[0]));
+ return `<div class="f ${cls}"><label>${label}<select data-c="${path}">${opts.map(o=>`<option value="${esc(o[0])}" ${o===hit?'selected':''}>${esc(o[1])}</option>`).join('')}<option value="__" ${hit?'':'selected'}>✏️ قيمة أخرى…</option></select></label>${hit?'':`<input data-p="${path}" value="${esc(v)}" ${text?'':'inputmode="decimal"'} placeholder="اكتب القيمة" aria-label="${esc(label)}">`}</div>`;
+}
+const sel=(label,path,opts,cls='full')=>`<label class="${cls}">${label}<select data-p="${path}">${opts.map(([v,t])=>`<option value="${esc(v)}" data-t="${typeof v}" ${String(get(path))===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+const range=(a,b,step,unit='')=>{const o=[];for(let i=0;a+i*step<=b+1e-9;i++){const x=String(+(a+i*step).toFixed(2));o.push([x,x+(unit?' '+unit:'')]);}return o;};
+const list=(arr,unit='')=>arr.map(x=>[String(x),x+(unit?' '+unit:'')]);
+const idx=(arr,k=true)=>arr.map((x,i)=>[i,x[0]+(k&&x[1]!==null?` (K=${x[1]})`:'')]);
+const keys=o=>Object.entries(o).map(([k,v])=>[k,v[0]]);
+const withK=(arr,key,label,kKey)=>sel(label,'project.'+key,idx(arr))+(arr[S.project[key]][1]===null?combo('قيمة K','project.'+kKey,list([0.4,0.5,0.65,0.8,1,1.2,1.4,1.6,1.8,2,2.4,2.8,3,3.5]),'full'):'');
+const more=(id,title,body)=>`<details data-d="${id}" ${opened.has(id)?'open':''}><summary>⚙️ ${title}</summary><div class="g">${body}</div></details>`;
+const icon=n=>[[/مطبخ/,'🍳'],[/حمام/,'🛁'],[/مرحاض/,'🚽'],[/صالون|جلوس/,'🛋️'],[/نوم|أطفال/,'🛏️'],[/أكل/,'🍽️'],[/رواق|مدخل/,'🚪'],[/مكتب/,'💼']].find(x=>x[0].test(n))?.[1]||'🏠';
+const WIN_SIZES=[['0','بدون نافذة'],['0.36','صغيرة 60×60'],['0.6','100×60'],['1.2','100×120'],['1.44','120×120'],['1.8','150×120'],['2.4','200×120'],['2.88','نافذتان 120×120'],['3.15','باب-نافذة 150×210'],['4.2','باب-نافذة 200×210']];
+const DOOR_SIZES=[['0','لا يوجد'],['1.89','90×210'],['2.1','100×210'],['2.52','120×210'],['2.94','140×210']];
+
+function viewHome(){
+ const p=S.project, any=k=>S.rooms.some(r=>POS[posOf(r,p)][1][k]);
+ return `<div class="card"><h2>🏠 معلومات البيت</h2><div class="g">
+ ${sel('🗺️ الولاية','project.wilaya',WILAYAS.map(w=>[w.id,w.id+' - '+w.name]))}
+ <div class="full info" id="climate"></div>
+ ${sel('🏘️ نوع المسكن','project.home',keys(HOMES))}
+ ${withK(WALLS,'wall','🧱 الجدران الخارجية','wallK')}
+ ${withK(WINDOWS,'win','🪟 النوافذ','winK')}
+ ${any('roof')?withK(ROOFS,'roof','🔺 السطح','roofK'):''}
+ ${any('under')?withK(FLOORS,'floor','🟫 الأرضية فوق المرآب','floorK'):''}</div></div>
+ <div class="card cp"><h2>♨️ المشعاع والغلاية</h2><div class="g">
+ ${combo('♨️ المشعاع (استطاعة العنصر)','project.pcat',[['100','ألمنيوم 350 مم ≈ 100 واط'],['130','ألمنيوم 500 مم ≈ 130 واط'],['150','ألمنيوم 600 مم ≈ 150 واط'],['190','ألمنيوم 800 مم ≈ 190 واط']],'full')}
+ ${sel('🔥 الغلاية','project.ecs',keys(ECS))}</div>
+ ${more('adv','إعدادات متقدمة (اختيارية)',`
+ <p class="hint full">كل القيم هنا جاهزة. استطاعة العنصر المقترحة تقريبية: خذ قيمة الكتالوج.</p>
+ ${combo('📏 ارتفاع السقف','project.H',list([2.6,2.8,2.9,3,3.06,3.2,3.4],'م'),'full')}
+ ${sel('المنطقة المناخية','project.zone',keys({A:['A'],B:['B'],"B'":["B'"],C:['C'],D:['D'],"D'":["D'"]}),'')}
+ ${combo('الارتفاع عن البحر','project.alt',range(0,2000,100,'م'),'')}
+ ${combo('الحرارة الخارجية','project.tbe',range(-8,10,1,'°م'),'full')}
+ ${sel('حرارة الماء ذهاب/رجوع','project.water',[['80/60','80 / 60'],['75/65','75 / 65 (عادي)'],['70/55','70 / 55'],['55/45','55 / 45 (حرارة منخفضة)']])}
+ ${combo('الكتالوج معطى عند ΔT','project.dtcat',list([50,60]),'')}
+ ${combo('الأس n','project.n',list([1.25,1.28,1.3,1.32,1.35]),'')}
+ ${sel('نمط التشغيل cin','project.cin',[['0.2','متقطع، بناء تقليدي ثقيل (0.20)'],['0.15','متقطع، هيكل معدني خفيف (0.15)'],['0.1','مستمر (0.10)']])}
+ ${sel('عزل الأنابيب cr','project.cr',[['0.05','كل الأنابيب معزولة (0.05)'],['0.1','معزولة في الأماكن غير المدفأة (0.10)'],['0.2','غير معزولة (0.20)'],['0','تدفئة فردية (0)']])}
+ ${sel('مستوى الأرضية على التربة','project.ks',KS.map((k,i)=>[i,k[0]]))}
+ ${sel('طبيعة الموقع (الرياح)','project.rough',ROUGH.map((t,i)=>[i,t]))}
+ ${combo('ارتفاع النوافذ عن الشارع','project.wfloor',list([1.5,4.5,7.5,10.5,13.5,16.5],'م'),'full')}
+ <label class="full"><input type="checkbox" data-p="project.multi" ${p.multi?'checked':''}>المسكن له أكثر من واجهة</label>
+ <label class="full"><input type="checkbox" data-p="project.bridges" ${p.bridges?'checked':''}>إضافة 20% للجسور الحرارية</label>`)}</div>
+ <button class="btn blue wide" data-a="tab" data-i="1">التالي: أدخل الغرف ⬅️</button>`;
+}
+function viewRooms(){
+ cur=Math.min(cur,S.rooms.length-1);
+ const q=`rooms.${cur}`, r=S.rooms[cur], p=S.project;
+ return `<div class="card cg"><h2>➕ أضف غرفة بلمسة</h2><div class="quick">${QUICK.map((x,i)=>`<button class="btn" data-a="add" data-i="${i}"><span>${icon(x[0])}</span>${x[0].replace(/^ال/,'')}</button>`).join('')}</div></div>
+ <div class="chips">${S.rooms.map((x,i)=>`<button data-a="room" data-i="${i}" class="${i===cur?'on':''}">${icon(x.name)} ${esc(x.name)}</button>`).join('')}</div>
+ <div class="card cb"><h2>${icon(r.name)} ${esc(r.name)}</h2><div class="g">
+ ${combo('↔️ الطول',q+'.L',range(1,10,0.25,'م'),'')}${combo('↕️ العرض',q+'.W',range(1,10,0.25,'م'),'')}
+ ${sel('🧱 الجدران المطلة على الخارج',q+'.ext',EXT.map(e=>[e[0],e[1]]))}
+ ${combo('🪟 النوافذ (سم)',q+'.win',WIN_SIZES,'full')}
+ ${p.home==='villa'?sel('🏢 طابق الغرفة',q+'.pos',[['','أرضي (فوقها طابق)'],['mid','وسطي'],['top','الأخير (تحت السطح)']]):''}</div>
+ <div id="live"></div>
+ ${more('room','حالات خاصة (اختياري)',`
+ ${combo('✏️ اسم الغرفة',q+'.name',ROOMS.map(n=>[n,icon(n)+' '+n]),'full',true)}
+ ${combo('🚪 باب خارجي',q+'.door',DOOR_SIZES,'')}${sel('نوع الباب',q+'.doorType',idx(DOORS,false),'')}
+ ${sel('جدار على مكان غير مدفأ',q+'.un',keys(UNHEATED))}
+ ${r.un!=='none'?sel('هذا الجدار على',q+'.unSide',[['L','الطول'],['W','العرض']]):''}
+ ${sel('موقع الغرفة في البناء',q+'.pos',[['','حسب نوع المسكن'],...keys(POS)])}
+ ${combo('🌡️ حرارة الغرفة',q+'.ti',range(16,24,1,'°م'),'')}
+ ${combo('ارتفاع خاص',q+'.H',[['0','نفس المسكن'],...list([2.4,2.6,2.8,3,3.5,4],'م')],'')}
+ ${combo('عدد المشاعيع',q+'.nrad',[['0','تلقائي'],...range(1,6,1)],'full')}`)}
+ <div class="row" style="margin-top:16px;justify-content:center"><button class="btn purple" data-a="copyRoom">📄 غرفة مماثلة</button>${S.rooms.length>1?'<button class="btn red" data-a="delRoom">🗑️ حذف</button>':''}</div></div>
+ <button class="btn green wide" data-a="tab" data-i="2">📊 عرض النتائج</button>`;
+}
+function warnings(R){
+ const out=[];
+ R.rooms.forEach(x=>{x.warns.forEach(w=>out.push(`${x.r.name}: ${w}`));
+  if(num(x.r.ti)>=x.tr) out.push(`${x.r.name}: حرارة رجوع الماء يجب أن تفوق حرارة الغرفة`);
+  if(x.perRad>MAX_EL) out.push(`${x.r.name}: أكثر من ${MAX_EL} عنصراً في المشعاع الواحد`);});
+ if(!R.size) out.push('الاستطاعة تفوق 150 كيلوواط: يلزم دراسة خاصة');
+ if(S.project.zone==='C'&&num(S.project.alt)<500) out.push('المنطقة C تحت 500 م غير واردة في الجدول: تحقق من الحرارة الخارجية');
+ return [...new Set(out)];
+}
+const rads=x=>x.nRad>1?`${x.nRad} × ${x.perRad} = <b>${x.elements}</b>`:`<b>${x.elements}</b>`;
+function summary(R){
+ return `<table><tr><th>الغرفة</th><th>المساحة م²</th><th>الاحتياج واط</th><th>عناصر المشعاع</th></tr>
+ ${R.rooms.map(x=>`<tr><td>${icon(x.r.name)} ${esc(x.r.name)}</td><td>${f(x.area)}</td><td>${W10(x.Q)}</td><td>${rads(x)}</td></tr>`).join('')}
+ <tr><th>المجموع</th><th>${f(R.area)}</th><th>${W10(R.Q)}</th><th>${R.elements}</th></tr></table>`;
+}
+function boilerBox(R){
+ return `<div class="res">🏠 استطاعة التدفئة: <b>${f(R.Q/1000,2)} kW</b><br>
+ ${R.ecs?`🚿 استطاعة الماء الساخن: <b>${f(R.ecs/1000,2)} kW</b><br>`:''}
+ <div class="big">🔥 الغلاية المقترحة<br><span dir="ltr">${R.size?R.size+' kW':'—'}</span></div>
+ <small>💧 صبيب دائرة التدفئة: ${Math.round(R.flow)} لتر/ساعة</small></div>`;
+}
+function details(R){
+ return `<table><tr><th>الغرفة</th><th>Δt</th><th>DT W/°م</th><th>الهواء م³/سا</th><th>DR W/°م</th><th>الضياع الأساسي W</th><th>الاحتياج W</th></tr>
+ ${R.rooms.map(x=>`<tr><td>${esc(x.r.name)}</td><td>${f(x.dt)}</td><td>${f(x.DT,2)}</td><td>${f(x.air)}</td><td>${f(x.DR,2)}</td><td>${W10(x.base)}</td><td>${W10(x.Q)}</td></tr>`).join('')}</table>`;
+}
+const climate=()=>{const p=S.project;return `❄️ الحرارة الخارجية: <span dir="ltr">${esc(p.tbe)} °C</span><br><small>المنطقة ${esc(p.zone)} — الارتفاع ${esc(p.alt)} م (مقر الولاية تقريباً، يعدّل من الإعدادات المتقدمة)</small>`;};
+function viewResults(){
+ const R=compute(S), w=warnings(R);
+ return `<div class="card cg"><h2>📊 النتائج</h2>${summary(R)}${boilerBox(R)}${w.length?`<div class="warn">${w.map(esc).join('<br>')}</div>`:''}
+ <p class="hint">أدخل كل الغرف المدفأة للمسكن للحصول على استطاعة غلاية صحيحة.</p>
+ <label>👤 اسم الزبون (يظهر في الطباعة)<input data-p="project.name" value="${esc(S.project.name)}"></label>
+ ${more('calc','تفاصيل الحساب',`<div class="full" style="overflow-x:auto">${details(R)}</div><p class="hint full" dir="ltr">Q = Δt × [(1 + max(cr, cin)) × DT + (1 + cr) × DR]<br>DR = 0.34 × (Qv + Qs)<br>P = Pcat × (ΔT / ΔTcat)ⁿ</p>`)}</div>
+ <div class="row" style="justify-content:center"><button class="btn blue" data-a="print">🖨️ طباعة / حفظ PDF</button><button class="btn gray" data-a="reset">🆕 مشروع جديد</button></div><br>`;
+}
+function buildReport(){
+ const R=compute(S), p=S.project, w=WILAYAS.find(x=>x.id===p.wilaya);
+ document.getElementById('report').innerHTML=`<h2 style="text-align:center;background:none;color:#000;text-shadow:none">دراسة التدفئة المركزية</h2>
+ <p>الزبون: <b>${esc(p.name||'—')}</b> — التاريخ: ${new Date().toLocaleDateString('fr-FR')}<br>
+ الولاية: ${esc(w?.name)} — المنطقة ${esc(p.zone)} — الارتفاع ${esc(p.alt)} م — الحرارة الخارجية ${esc(p.tbe)} °م<br>
+ الجدران: ${WALLS[p.wall][0]} (K=${pick(WALLS,p.wall,p.wallK)}) — النوافذ: ${WINDOWS[p.win][0]} (K=${pick(WINDOWS,p.win,p.winK)})<br>
+ المشعاع: ${esc(p.pcat)} واط/عنصر عند ΔT${esc(p.dtcat)} — الماء ${esc(p.water)} °م — n=${esc(p.n)} — cr=${esc(p.cr)} — cin=${esc(p.cin)}<br>الغلاية: ${ECS[p.ecs][0]}</p>
+ ${summary(R)}${boilerBox(R)}<h3>تفاصيل الحساب</h3>${details(R)}
+ ${warnings(R).map(x=>`<p>⚠️ ${esc(x)}</p>`).join('')}
+ <p style="text-align:center;margin-top:30px">© جميع الحقوق محفوظة للأستاذ كفالي عبد المجيد — <span dir="ltr">0658406435</span></p>`;
+}
+function live(){
+ const c=document.getElementById('climate'); if(c) c.innerHTML=climate();
+ const el=document.getElementById('live'); if(!el) return;
+ const x=compute(S).rooms[cur];
+ el.innerHTML=`<div class="res">🌡️ احتياج الغرفة<div class="big">${W10(x.Q)} واط</div>♨️ عناصر المشعاع: ${rads(x)}</div>${x.warns.length?`<div class="warn">${x.warns.join('<br>')}</div>`:''}`;
+}
+const TABS=[['🏠','1. البيت','red'],['🛋️','2. الغرف','blue'],['📊','3. النتائج','green']];
+function render(){
+ document.querySelectorAll('details[data-d]').forEach(d=>d.open?opened.add(d.dataset.d):opened.delete(d.dataset.d));
+ document.getElementById('nav').innerHTML=TABS.map((t,i)=>`<button data-a="tab" data-i="${i}" class="${t[2]} ${i===tab?'on':''}"><span>${t[0]}</span>${t[1]}</button>`).join('');
+ document.getElementById('main').innerHTML=[viewHome,viewRooms,viewResults][tab]();
+ live();
+}
+function setValue(el){
+ const path=el.dataset.p||el.dataset.c, ks=path.split('.'), last=ks.pop(), o=ks.reduce((a,k)=>a[k],S);
+ if(el.type==='checkbox') o[last]=el.checked;
+ else if(el.dataset.p&&el.tagName==='SELECT') o[last]=el.selectedOptions[0].dataset.t==='number'?Number(el.value):el.value;
+ else o[last]=el.value;
+ const p=S.project;
+ if(path==='project.home') S.rooms.forEach(x=>x.pos='');
+ if(path==='project.wilaya'){const w=WILAYAS.find(x=>x.id===p.wilaya);p.zone=w.zone;p.alt=String(w.alt);manual.delete('project.alt');}
+ if(['project.wilaya','project.zone','project.alt'].includes(path)){
+  p.tbe=String(baseTemp(p.zone,num(p.alt)));
+  manual.delete('project.tbe');
+  const t=document.querySelector('[data-c="project.tbe"]'); if(t){t.value=p.tbe; document.querySelector('input[data-p="project.tbe"]')?.remove();}
+ }
+ save();
+}
+document.addEventListener('input',e=>{if(e.target.dataset.p&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){setValue(e.target);live();}});
+document.addEventListener('change',e=>{const el=e.target, c=el.dataset.c;
+ if(c){
+  if(el.value==='__'){manual.add(c);render();document.querySelector(`input[data-p="${c}"]`)?.focus();}
+  else{manual.delete(c);setValue(el);render();}
+  return;
+ }
+ if(!el.dataset.p) return;
+ if(el.tagName==='SELECT'||el.type==='checkbox'){setValue(el);render();}
+ else if(/name$/.test(el.dataset.p)){const y=scrollY; setTimeout(()=>{if(!/INPUT|SELECT/.test(document.activeElement.tagName)){render();scrollTo(0,y)}},50);}
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]'); if(!b) return;
+ const a=b.dataset.a,i=Number(b.dataset.i), r=S.rooms[cur];
+ if(a==='print'){buildReport();window.print();return;}
+ manual.clear();
+ if(a==='tab'){tab=i;scrollTo(0,0);}
+ if(a==='room') cur=i;
+ if(a==='add'){const n=newRoom(QUICK[i]);n.name=uniqueName(n.name);if(S.project.home==='villa')n.pos=r.pos;S.rooms.push(n);cur=S.rooms.length-1;}
+ if(a==='copyRoom'){const c=JSON.parse(JSON.stringify(r));c.name=uniqueName(c.name.replace(/ \d+$/,''));S.rooms.push(c);cur=S.rooms.length-1;}
+ if(a==='delRoom'){if(!confirm('حذف هذه الغرفة؟'))return;S.rooms.splice(cur,1);cur=0;}
+ if(a==='reset'){if(!confirm('سيتم مسح المشروع الحالي. متابعة؟'))return;S=fresh();cur=0;tab=0;}
+ save();render();
+});
+window.addEventListener('beforeprint',buildReport);
+render();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
