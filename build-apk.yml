@@ -1,0 +1,183 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Prepare web app
+        run: |
+          set -e
+          npm init -y
+          npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.kefali.chauffage",
+            "appName": "تدفئة كفالي",
+            "webDir": "www",
+            "backgroundColor": "#fff1e2",
+            "plugins": { "SystemBars": { "insetsHandling": "native" } }
+          }
+          EOF
+          mkdir -p www
+          cp index.html sw.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png www/
+          python3 - <<'PY'
+          p = 'www/index.html'
+          s = open(p, encoding='utf-8').read()
+          old = "if(a==='print'){buildReport();window.print();return;}"
+          new = "if(a==='print'){buildReport();if(window.AndroidPrint&&AndroidPrint.print){AndroidPrint.print();}else{window.print();}return;}"
+          if old in s:
+              open(p, 'w', encoding='utf-8').write(s.replace(old, new))
+              print('print button patched')
+          else:
+              print('print line not found - skipped')
+          PY
+
+      - name: Create Android project
+        run: npx cap add android
+
+      - name: Icons, print bridge, version
+        run: |
+          set -e
+          RES=android/app/src/main/res
+          # الأيقونات: نسخ أيقونات التطبيق مكان الأيقونات الافتراضية
+          mkdir -p "$RES/mipmap-xxxhdpi" "$RES/mipmap-anydpi-v26" "$RES/values"
+          cp icon-512.png "$RES/mipmap-xxxhdpi/ic_launcher.png"
+          cp icon-512.png "$RES/mipmap-xxxhdpi/ic_launcher_round.png"
+          cp icon-maskable-512.png "$RES/mipmap-xxxhdpi/ic_launcher_foreground.png"
+          find "$RES" -name 'ic_launcher.png' -exec cp icon-512.png {} \;
+          find "$RES" -name 'ic_launcher_round.png' -exec cp icon-512.png {} \;
+          find "$RES" -name 'ic_launcher_foreground.png' -exec cp icon-maskable-512.png {} \;
+          for n in ic_launcher ic_launcher_round; do
+          cat > "$RES/mipmap-anydpi-v26/$n.xml" <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/kefali_icon_bg"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          done
+          cat > "$RES/values/kefali_colors.xml" <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="kefali_icon_bg">#B5179E</color>
+          </resources>
+          EOF
+          # شاشة البداية: لون سادة بدل شعار Capacitor
+          echo 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAOklEQVR4Xu3QQQ0AQAjEQMC/ynOAAsgp6ItfR8Bu0px+cakuxz8PkImQiZCJkImQiZCJkImQiZCJ0AK+5gMSc6Ce4AAAAABJRU5ErkJggg==' | base64 -d > "$RUNNER_TEMP/splash.png"
+          find "$RES" -name 'splash*.png' -exec cp "$RUNNER_TEMP/splash.png" {} \;
+          # جسر الطباعة: window.print لا تعمل داخل WebView
+          MAIN=$(find android/app/src/main/java -name 'MainActivity.java' | head -n1)
+          test -n "$MAIN" || { echo "MainActivity.java not found"; exit 1; }
+          PKG=$(grep -m1 '^package ' "$MAIN")
+          {
+          echo "$PKG"
+          cat <<'EOF'
+
+          import android.os.Bundle;
+          import android.print.PrintAttributes;
+          import android.print.PrintManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import androidx.activity.EdgeToEdge;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  EdgeToEdge.enable(this);
+                  super.onCreate(savedInstanceState);
+                  final WebView webView = getBridge().getWebView();
+                  webView.addJavascriptInterface(new PrintBridge(webView), "AndroidPrint");
+              }
+
+              public class PrintBridge {
+                  private final WebView webView;
+                  PrintBridge(WebView webView) { this.webView = webView; }
+
+                  @JavascriptInterface
+                  public void print() {
+                      MainActivity.this.runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              PrintManager pm = (PrintManager) MainActivity.this.getSystemService(PRINT_SERVICE);
+                              PrintAttributes attrs = new PrintAttributes.Builder()
+                                      .setMediaSize(PrintAttributes.MediaSize.ISO_A4).build();
+                              pm.print("heating-report", webView.createPrintDocumentAdapter("heating-report"), attrs);
+                          }
+                      });
+                  }
+              }
+          }
+          EOF
+          } > "$MAIN"
+          # رقم الإصدار يزيد مع كل بناء
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n -E "versionCode|versionName" android/app/build.gradle
+
+      - name: Sync
+        run: npx cap sync android
+
+      - name: Build APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -e
+          VER="1.${{ github.run_number }}"
+          mkdir -p dist
+          cd android
+          chmod +x gradlew
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "Signing: your own key"
+            ./gradlew assembleRelease --no-daemon
+            UNSIGNED=$(find app/build/outputs/apk/release -name '*.apk' | head -n1)
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
+            "$BT/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias kefali \
+              --ks-pass env:KEYSTORE_PASSWORD --out "../dist/chauffage-kefali-v$VER.apk" "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" verify "../dist/chauffage-kefali-v$VER.apk"
+          else
+            echo "Signing: debug key"
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk "../dist/chauffage-kefali-v$VER.apk"
+          fi
+          ls -la ../dist
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: chauffage-kefali-apk
+          path: dist/*.apk
+
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.${{ github.run_number }}" dist/*.apk \
+            --title "تدفئة كفالي v1.${{ github.run_number }}" \
+            --notes "ملف APK جاهز للتثبيت على أندرويد." \
+            --target "${{ github.sha }}"
